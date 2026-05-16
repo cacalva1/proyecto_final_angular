@@ -2,6 +2,17 @@ import { Component, inject, signal } from '@angular/core';
 import { LocalStorageService } from '../../core/storage/local-storage.service';
 
 const STUDENT_NAME_KEY = 'academic-student-name';
+const TASK_FILTER_KEY = 'academic-task-filter';
+
+interface TaskFilter {
+  status: 'pending' | 'in_progress' | 'done';
+  priority: 'low' | 'medium' | 'high';
+}
+
+const DEFAULT_FILTER: TaskFilter = {
+  status: 'pending',
+  priority: 'high',
+};
 
 @Component({
   selector: 'app-local-storage-page',
@@ -32,6 +43,9 @@ export class LocalStoragePage {
   private readonly storage = inject(LocalStorageService);
 
   readonly studentName = signal(this.storage.getItem<string>(STUDENT_NAME_KEY, ''));
+  readonly taskFilter = signal<TaskFilter | null>(
+    this.storage.getItem<TaskFilter | null>(TASK_FILTER_KEY, null),
+  );
 
   updateStudentName(value: string): void {
     this.studentName.set(value);
@@ -47,15 +61,12 @@ export class LocalStoragePage {
   }
 
   savePendingFilter(): void {
-    /*
-     * TODO estudiante:
-     * Guardar un objeto como { status: 'pending', priority: 'high' }.
-     * Luego recuperarlo al cargar la pagina.
-     *
-     * Pasos sugeridos:
-     * 1. Crear una constante TASK_FILTER_KEY.
-     * 2. Usar this.storage.setItem(TASK_FILTER_KEY, filtro).
-     * 3. Crear una signal para mostrar el filtro recuperado.
-     */
+    this.storage.setItem(TASK_FILTER_KEY, DEFAULT_FILTER);
+    this.taskFilter.set(DEFAULT_FILTER);
+  }
+
+  clearFilter(): void {
+    this.storage.removeItem(TASK_FILTER_KEY);
+    this.taskFilter.set(null);
   }
 }

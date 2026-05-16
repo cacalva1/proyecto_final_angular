@@ -1,7 +1,8 @@
-import { Component, signal } from '@angular/core';
-import { TaskView } from '../../models/task.model';
+import { Component, computed, signal } from '@angular/core';
+import { TaskStatus, TaskView } from '../../models/task.model';
 
 type DemoState = 'loading' | 'empty' | 'error' | 'ready';
+type TaskFilter = 'all' | TaskStatus;
 
 @Component({
   selector: 'app-control-flow-page',
@@ -31,6 +32,7 @@ export class ControlFlowPage {
    * En modo zoneless, signal ayuda a actualizar la vista de forma explicita.
    */
   readonly state = signal<DemoState>('ready');
+  readonly statusFilter = signal<TaskFilter>('all');
 
   readonly tasks = signal<TaskView[]>([
     {
@@ -55,7 +57,21 @@ export class ControlFlowPage {
     },
   ]);
 
+  readonly filteredTasks = computed(() => {
+    const filter = this.statusFilter();
+
+    if (filter === 'all') {
+      return this.tasks();
+    }
+
+    return this.tasks().filter((task) => task.status === filter);
+  });
+
   setState(state: DemoState): void {
     this.state.set(state);
+  }
+
+  setStatusFilter(filter: TaskFilter): void {
+    this.statusFilter.set(filter);
   }
 }

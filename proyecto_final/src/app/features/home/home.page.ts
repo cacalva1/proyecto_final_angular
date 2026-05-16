@@ -14,6 +14,9 @@ export class HomePage {
    * Que debe completar el estudiante:
    * Puede agregar una tarjeta con su nombre, curso o paralelo.
    */
+  readonly studentName = 'Cesar Augusto Calva Sarango';
+  readonly course = 'Angular';
+
   readonly topics = [
     'Standalone components',
     'Zoneless change detection',

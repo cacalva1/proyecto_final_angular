@@ -1,5 +1,5 @@
 import { JsonPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import {
   FormArray,
   FormControl,
@@ -7,6 +7,8 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { CreateTaskPayload, TaskView } from '../../models/task.model';
+import { AcademicApiService } from '../../services/academic-api.service';
 import { TaskDraftStorageService } from '../../services/task-draft-storage.service';
 
 interface TaskForm {
@@ -45,12 +47,17 @@ export class FormsPage {
    * - El payload debe respetar los nombres del backend: student_id y due_date.
    */
   private readonly draftStorage = inject(TaskDraftStorageService);
+  private readonly academicApi = inject(AcademicApiService);
   private readonly draft = this.draftStorage.loadDraft();
+
+  readonly createdTask = signal<TaskView | null>(null);
+  readonly errorMessage = signal('');
+  readonly saving = signal(false);
 
   readonly taskForm = new FormGroup<TaskForm>({
     title: new FormControl(this.draft.title, {
       nonNullable: true,
-      validators: [Validators.required],
+      validators: [Validators.required, Validators.minLength(3)],
     }),
     description: new FormControl(this.draft.description, {
       nonNullable: true,
@@ -92,18 +99,43 @@ export class FormsPage {
       return;
     }
 
-    /*
-     * TODO estudiante:
-     * Aqui debe construir CreateTaskPayload y llamar AcademicApiService.createTask().
-     * Por ahora solo se muestra el valor en consola para no resolver todo el ejercicio.
-     *
-     * Pasos sugeridos:
-     * 1. Leer const value = this.taskForm.getRawValue().
-     * 2. Crear un objeto CreateTaskPayload.
-     * 3. Pasar description como null si esta vacia.
-     * 4. Llamar al servicio.
-     * 5. Manejar next y error en subscribe.
-     */
-    console.log('Formulario valido:', this.taskForm.getRawValue());
+    const value = this.taskForm.getRawValue();
+    const subtasksText = value.subtasks
+      .map((subtask) => subtask.trim())
+      .filter((subtask) => subtask.length > 0)
+      .join(', ');
+
+    const description = value.description.trim();
+    const payload: CreateTaskPayload = {
+      title: value.title.trim(),
+      description: subtasksText
+        ? `${description || 'Sin descripcion'} | Subtareas: ${subtasksText}`
+        : description || null,
+      status: 'pending',
+      priority: value.priority,
+      student_id: null,
+      due_date: null,
+    };
+
+    this.saving.set(true);
+    this.errorMessage.set('');
+    this.createdTask.set(null);
+
+    this.academicApi.createTask(payload).subscribe({
+      next: (task) => {
+        this.createdTask.set(task);
+        this.saving.set(false);
+        this.taskForm.reset({
+          title: '',
+          description: '',
+          priority: 'medium',
+          subtasks: [''],
+        });
+      },
+      error: () => {
+        this.errorMessage.set('No se pudo crear la tarea. Revisa el backend.');
+        this.saving.set(false);
+      },
+    });
   }
 }

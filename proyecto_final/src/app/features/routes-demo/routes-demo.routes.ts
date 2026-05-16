@@ -30,6 +30,11 @@ export const routesDemoRoutes: Routes = [
           import('./route-list/route-list.page').then((m) => m.RouteListPage),
       },
       {
+        path: 'crear',
+        loadComponent: () =>
+          import('./route-create/route-create.page').then((m) => m.RouteCreatePage),
+      },
+      {
         path: ':id',
         loadComponent: () =>
           import('./route-detail/route-detail.page').then((m) => m.RouteDetailPage),

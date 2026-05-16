@@ -1,5 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AcademicApiService } from '../../../services/academic-api.service';
+import { TaskView } from '../../../models/task.model';
 
 @Component({
   selector: 'app-route-detail-page',
@@ -29,6 +31,32 @@ export class RouteDetailPage {
    * - Si el backend responde 404, se debe mostrar "No encontrado".
    */
   private readonly route = inject(ActivatedRoute);
+  private readonly academicApi = inject(AcademicApiService);
 
   readonly routeId = computed(() => this.route.snapshot.paramMap.get('id') ?? 'sin-id');
+  readonly task = signal<TaskView | null>(null);
+  readonly loading = signal(false);
+  readonly errorMessage = signal('');
+
+  constructor() {
+    const id = Number(this.routeId());
+
+    if (!Number.isInteger(id) || id <= 0) {
+      this.errorMessage.set('El id recibido no es valido.');
+      return;
+    }
+
+    this.loading.set(true);
+
+    this.academicApi.getTaskById(id).subscribe({
+      next: (task) => {
+        this.task.set(task);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.errorMessage.set('No encontrado.');
+        this.loading.set(false);
+      },
+    });
+  }
 }
